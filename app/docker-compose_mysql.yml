@@ -1,0 +1,45 @@
+services:
+  db:
+    image: mysql:8.0
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: skills_db
+      MYSQL_ROOT_HOST: "%"  # <--- แก้จาก 127.0.0.1 เป็น % เพื่อให้เชื่อมต่อจาก Container อื่นได้
+      MYSQL_USER: user1
+      MYSQL_PASSWORD: user1_1234
+      TZ: Asia/Bangkok
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      # <--- แก้ Password ใน healthcheck ให้ตรงกับ MYSQL_ROOT_PASSWORD ด้านบน
+      test: ["CMD", "mysqladmin", "ping", "-prootpassword"] 
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [fsnet]
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    environment:
+      PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: rootpassword
+    ports:
+      - "8080:80"
+    depends_on:
+      db:
+        condition: service_healthy # <--- รอให้ DB พร้อมใช้งานจริงๆ ก่อนค่อยรัน phpMyAdmin
+    networks: [fsnet]
+
+volumes:
+  db_data:
+
+networks:
+  fsnet:
+    driver: bridge
